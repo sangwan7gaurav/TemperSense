@@ -1,0 +1,67 @@
+TamperSense Training Report
+Dataset: 1800 rows, 18 features
+Generated: 2026-06-30 20:12:48.079995
+
+BINARY CLASSIFIER (Fraud vs Genuine)
+==================================================
+Accuracy: 0.6389
+AUC-ROC: 0.7854
+5-Fold CV: 0.6456 (+/- 0.0968)
+
+              precision    recall  f1-score   support
+
+     Genuine       0.48      1.00      0.65       120
+       Fraud       1.00      0.46      0.63       240
+
+    accuracy                           0.64       360
+   macro avg       0.74      0.73      0.64       360
+weighted avg       0.83      0.64      0.64       360
+
+Confusion Matrix:
+[[120   0]
+ [130 110]]
+
+Feature Importance:
+  percentage_error                    0.1693
+  property_type_conflict              0.1456
+  multiple_page_sizes                 0.1233
+  creation_after_modification         0.1145
+  flagged_identity                    0.0919
+  missing_line_items                  0.0889
+  draft_watermark                     0.0861
+  math_mismatch                       0.0604
+  contradiction_detected              0.0500
+  invalid_auditor                     0.0450
+  entity_not_found                    0.0249
+  producer_suspicious                 0.0000
+  missing_metadata                    0.0000
+  future_dates                        0.0000
+  round_number_suspicious             0.0000
+  invalid_registration                0.0000
+  ela_high_deviation                  0.0000
+  ela_suspicious_blocks               0.0000
+
+
+MULTICLASS RISK LEVEL CLASSIFIER
+==================================================
+Accuracy: 0.4444
+5-Fold CV: 0.4494 (+/- 0.0172)
+
+              precision    recall  f1-score   support
+
+     Genuine       0.47      1.00      0.64       120
+         Low       0.33      0.03      0.06        60
+      Medium       0.29      0.13      0.18        60
+        High       0.45      0.17      0.24        60
+    Critical       0.41      0.33      0.37        60
+
+    accuracy                           0.44       360
+   macro avg       0.39      0.33      0.30       360
+weighted avg       0.40      0.44      0.36       360
+
+Confusion Matrix:
+[[120   0   0   0   0]
+ [ 48   2   3   1   6]
+ [ 35   2   8   4  11]
+ [ 29   1   8  10  12]
+ [ 23   1   9   7  20]]

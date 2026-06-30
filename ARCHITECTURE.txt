@@ -1,0 +1,221 @@
+================================================================================
+                        TAMPERSENSE — SYSTEM ARCHITECTURE
+                    AI Forensic Document Analysis Engine v1.0
+================================================================================
+
+1. OVERVIEW
+--------------------------------------------------------------------------------
+TamperSense is a multi-layered AI forensic engine designed to analyze uploaded
+legal documents (PDFs, scanned images) and detect forgery, tampering, or
+inconsistencies. It acts as an automated digital investigator to accelerate
+secure underwriting decisions.
+
+The system uses THREE independent analysis layers that run in parallel, each
+targeting a different class of document fraud:
+
+  Layer 1: Visual Forensics   (Pixel Check)
+  Layer 2: Semantic Logic      (Context Check)
+  Layer 3: Cross-Referencing   (Database Check)
+
+Results from all layers are aggregated by a Risk Engine that produces a unified
+Risk Score (0–100) and a human-readable Risk Summary.
+
+
+2. SOLUTION ARCHITECTURE
+--------------------------------------------------------------------------------
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │                    CLIENT (Browser)                         │
+  │                                                             │
+  │  ┌──────────┐  ┌────────────────┐  ┌───────────────────┐   │
+  │  │  Upload   │  │   Document     │  │   Risk Summary    │   │
+  │  │  Zone     │──│   Viewer +     │──│   Panel +         │   │
+  │  │  (D&D)   │  │   Annotations  │  │   Findings List   │   │
+  │  └──────────┘  └────────────────┘  └───────────────────┘   │
+  │       │              ▲                      ▲               │
+  │       │              │                      │               │
+  │       ▼              │                      │               │
+  │  ┌──────────────────────────────────────────────────────┐   │
+  │  │              REST API Client (fetch)                  │   │
+  │  └──────────────────────────────────────────────────────┘   │
+  └─────────────────────────────┬───────────────────────────────┘
+                                │ HTTP (JSON + multipart)
+                                ▼
+  ┌─────────────────────────────────────────────────────────────┐
+  │                   SERVER (Node.js + Express)                │
+  │                                                             │
+  │  ┌──────────────────────────────────────────────────────┐   │
+  │  │              API Gateway (Express Router)             │   │
+  │  │              POST /api/analyze                        │   │
+  │  │              GET  /api/health                         │   │
+  │  └──────────────┬──────────┬──────────┬─────────────────┘   │
+  │                 │          │          │                      │
+  │       ┌────────▼──┐ ┌────▼──────┐ ┌▼──────────┐           │
+  │       │  LAYER 1  │ │  LAYER 2  │ │  LAYER 3  │           │
+  │       │  Visual   │ │  Semantic │ │  Cross-   │           │
+  │       │  Forensic │ │  Logic    │ │  Reference│           │
+  │       └─────┬─────┘ └─────┬─────┘ └─────┬─────┘           │
+  │             │              │              │                  │
+  │       ┌─────▼──────────────▼──────────────▼─────┐           │
+  │       │           RISK ENGINE                    │           │
+  │       │  Aggregates findings, computes score,    │           │
+  │       │  generates Risk Summary                  │           │
+  │       └─────────────────────────────────────────┘           │
+  └─────────────────────────────────────────────────────────────┘
+
+
+3. LAYER DETAILS
+--------------------------------------------------------------------------------
+
+3.1 LAYER 1 — VISUAL FORENSICS (Pixel Check)
+    ─────────────────────────────────────────
+    Purpose: Detect pixel-level manipulation in document images.
+
+    Techniques:
+    a) Error Level Analysis (ELA)
+       - Converts document pages to JPEG at known quality
+       - Re-compresses at lower quality
+       - Computes pixel difference between original and re-compressed
+       - Tampered regions appear as bright spots in the difference map
+       - Returns bounding boxes around suspicious regions
+
+    b) Metadata Inspection
+       - Extracts PDF metadata: creation date, modification date, author,
+         producer software, PDF version
+       - Flags anomalies: creation > modification date, suspicious editors,
+         mismatched software versions
+       - Checks for EXIF data in embedded images
+
+    c) Font Consistency Analysis
+       - Lists all fonts embedded in or referenced by the PDF
+       - Detects unusual font mixing (e.g., 5+ different fonts in one page)
+       - Flags non-standard or system-font substitutions
+
+    Output: Array of findings with type, severity, coordinates, description
+
+3.2 LAYER 2 — SEMANTIC LOGIC (Context Check)
+    ─────────────────────────────────────────
+    Purpose: Verify the logical and mathematical consistency of document content.
+
+    Pipeline:
+    a) OCR Extraction (Tesseract.js)
+       - Renders PDF pages as images
+       - Runs Tesseract OCR to extract text
+       - Uses bounding box data to reconstruct table structures
+
+    b) LLM Reasoning (Google Gemini / Mock)
+       - Sends extracted text/tables to LLM with forensic analysis prompt
+       - LLM checks:
+         * Mathematical totals (do columns add up?)
+         * Date consistency (are dates in logical order?)
+         * Logical contradictions (conflicting statements)
+         * Unusual patterns (round numbers, repeated values)
+
+    Output: Array of inconsistencies with evidence, expected vs actual values
+
+3.3 LAYER 3 — CROSS-REFERENCING (Database Check)
+    ─────────────────────────────────────────────
+    Purpose: Verify extracted entities against known databases.
+
+    Pipeline:
+    a) Entity Extraction
+       - Uses regex patterns to extract structured identifiers:
+         * Property registration numbers
+         * PAN numbers (XXXXX0000X format)
+         * Aadhaar numbers (0000 0000 0000 format)
+         * Company registration numbers (CIN)
+         * Auditor membership numbers (ICAI)
+
+    b) Database Verification
+       - Checks extracted entities against mock government/bank database
+       - Returns match/mismatch/not-found status for each entity
+       - Flags known fraudulent entries
+
+    Output: Array of entity verification results with match status
+
+
+4. RISK ENGINE
+--------------------------------------------------------------------------------
+    Aggregation Logic:
+    - Collects all findings from Layers 1, 2, and 3
+    - Assigns severity weights: CRITICAL=40, HIGH=25, MEDIUM=10, LOW=3
+    - Computes weighted risk score (0-100)
+    - Categorizes: LOW (0-25), MEDIUM (26-50), HIGH (51-75), CRITICAL (76-100)
+    - Generates human-readable Risk Summary explaining key findings
+
+    Output: { score, category, summary, findings[], metadata }
+
+
+5. TECHNOLOGY STACK
+--------------------------------------------------------------------------------
+    Component            Technology              Purpose
+    ─────────────────    ─────────────────────    ────────────────────────
+    Frontend             Vite + Vanilla JS        SPA dashboard
+    Styling              Vanilla CSS              Dark glassmorphism theme
+    Backend              Node.js + Express        API + analysis engine
+    File Upload          Multer                   Multipart form handling
+    PDF Processing       pdf-lib, pdf-parse       Metadata extraction
+    Image Processing     Sharp, Canvas            ELA, page rendering
+    OCR                  Tesseract.js             Text extraction
+    LLM                  Google Gemini API*       Semantic reasoning
+    Cross-Reference      In-memory mock DB        Entity verification
+
+    * Falls back to mock LLM if no API key configured
+
+
+6. API ENDPOINTS
+--------------------------------------------------------------------------------
+    POST /api/analyze
+      - Accepts: multipart/form-data with 'document' file field
+      - Returns: JSON with full analysis results
+      - Response shape:
+        {
+          "id": "analysis-uuid",
+          "filename": "document.pdf",
+          "timestamp": "ISO-8601",
+          "riskScore": 0-100,
+          "riskCategory": "LOW|MEDIUM|HIGH|CRITICAL",
+          "riskSummary": "Human readable summary...",
+          "layers": {
+            "visualForensics": { findings: [], metadata: {} },
+            "semanticLogic":   { findings: [], extractedText: "" },
+            "crossReference":  { findings: [], entities: [] }
+          },
+          "pageImages": ["base64..."],
+          "elaImages": ["base64..."]
+        }
+
+    GET /api/health
+      - Returns: { status: "ok", version: "1.0.0" }
+
+
+7. DATA FLOW
+--------------------------------------------------------------------------------
+    1. User uploads document via drag-and-drop on dashboard
+    2. Frontend sends file to POST /api/analyze
+    3. Server receives file via Multer, stores temporarily
+    4. Server runs all 3 analysis layers in parallel:
+       a) Visual: renders pages → runs ELA → inspects metadata
+       b) Semantic: renders pages → OCR text → LLM analysis
+       c) Cross-ref: extracts entities → checks mock database
+    5. Risk Engine aggregates all findings → computes score + summary
+    6. Server responds with full analysis JSON
+    7. Frontend renders:
+       - Document viewer with red annotation boxes on tampered regions
+       - Animated risk gauge with score
+       - Detailed findings timeline by analysis layer
+       - Expandable finding cards with evidence
+
+
+8. SECURITY CONSIDERATIONS
+--------------------------------------------------------------------------------
+    - Uploaded files are processed in memory where possible
+    - Temporary files are cleaned up after analysis
+    - No user data is persisted to disk beyond the session
+    - File type validation before processing
+    - File size limits enforced (max 20MB)
+
+
+================================================================================
+                              END OF ARCHITECTURE
+================================================================================

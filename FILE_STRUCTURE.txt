@@ -1,0 +1,83 @@
+================================================================================
+                     TAMPERSENSE — PROJECT FILE STRUCTURE
+================================================================================
+
+hackathon/
+│
+├── ARCHITECTURE.txt                  # System architecture document
+├── FILE_STRUCTURE.txt                # This file — project tree reference
+├── package.json                      # Root package.json (workspace manager)
+├── README.md                         # Project overview and setup instructions
+│
+├── server/                           # ── BACKEND (Node.js + Express) ──
+│   ├── package.json                  # Backend dependencies
+│   ├── server.js                     # Express app entry point, API routes
+│   │
+│   ├── analyzers/                    # ── Analysis Engine Modules ──
+│   │   ├── visualForensics.js        # Layer 1: ELA, metadata, font analysis
+│   │   ├── semanticLogic.js          # Layer 2: OCR + LLM reasoning
+│   │   ├── crossReference.js         # Layer 3: Entity extraction + DB check
+│   │   └── riskEngine.js             # Aggregator: score + summary generator
+│   │
+│   ├── data/                         # ── Mock Databases ──
+│   │   └── mockDatabase.js           # Simulated gov/bank entity records
+│   │
+│   └── utils/                        # ── Utility Modules ──
+│       └── pdfProcessor.js           # PDF → image rendering, page extraction
+│
+├── client/                           # ── FRONTEND (Vite + Vanilla JS) ──
+│   ├── package.json                  # Frontend dependencies (Vite)
+│   ├── vite.config.js                # Vite configuration
+│   ├── index.html                    # Root HTML entry point
+│   │
+│   ├── public/                       # ── Static Assets ──
+│   │   └── favicon.svg               # TamperSense shield favicon
+│   │
+│   └── src/                          # ── Source Code ──
+│       ├── main.js                   # App entry point, router, init
+│       │
+│       ├── styles/                   # ── Stylesheets ──
+│       │   └── index.css             # Full design system + all component styles
+│       │
+│       ├── components/               # ── UI Components ──
+│       │   ├── header.js             # App header with branding + nav
+│       │   ├── uploadZone.js         # Drag-and-drop file upload zone
+│       │   ├── documentViewer.js     # Document preview + tamper annotations
+│       │   ├── riskSummary.js        # Risk score gauge + category badge
+│       │   ├── analysisTimeline.js   # Layer progress timeline animation
+│       │   └── findingsPanel.js      # Detailed findings list with filters
+│       │
+│       └── utils/                    # ── Utility Modules ──
+│           ├── api.js                # REST API client (fetch wrapper)
+│           └── canvasRenderer.js     # Canvas overlay for tamper annotations
+│
+└── uploads/                          # ── Temporary Upload Directory ──
+    └── .gitkeep                      # (auto-created, files cleaned after analysis)
+
+
+================================================================================
+                           DEPENDENCY OVERVIEW
+================================================================================
+
+SERVER DEPENDENCIES (server/package.json):
+  Production:
+    express           ^4.21.0       Web framework
+    cors              ^2.8.5        Cross-origin resource sharing
+    multer            ^1.4.5        File upload handling
+    pdf-lib           ^1.17.1       PDF metadata extraction
+    pdf-parse         ^1.1.1        PDF text extraction
+    sharp             ^0.33.0       Image processing (ELA)
+    tesseract.js      ^5.1.0        OCR engine
+    uuid              ^10.0.0       Unique ID generation
+
+  Dev:
+    nodemon           ^3.1.0        Auto-restart on changes
+
+CLIENT DEPENDENCIES (client/package.json):
+  Dev:
+    vite              ^6.0.0        Build tool + dev server
+
+
+================================================================================
+                          END OF FILE STRUCTURE
+================================================================================
